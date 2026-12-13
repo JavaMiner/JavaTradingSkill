@@ -11,12 +11,12 @@ permissions:
 
 jobs:
   build-and-test:
-    name: Build & Test (JDK ${{ matrix.java }})
+    name: Build & Test (JDK ${{ matrix.java }} LTS)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        java: [ '11', '17', '21' ]
+        java: [ '8', '11', '17', '21', '25' ]
 
     steps:
       - name: Checkout repository
@@ -28,35 +28,37 @@ jobs:
           distribution: temurin
           java-version: ${{ matrix.java }}
 
-      - name: Compile main sources (strict -Xlint:all -Werror)
+      - name: Compile main and test sources (strict -Xlint:all -Werror)
         run: |
           mkdir -p out/main out/test dist
           find src/main/java -name "*.java" > sources-main.txt
-          javac -encoding UTF-8 --release 11 -Xlint:all -Werror -d out/main @sources-main.txt
-
-      - name: Compile test sources (strict -Xlint:all -Werror)
-        run: |
           find src/test/java -name "*.java" > sources-test.txt
-          javac -encoding UTF-8 --release 11 -Xlint:all -Werror -cp out/main -d out/test @sources-test.txt
+          if [ "${{ matrix.java }}" = "8" ]; then
+            javac -encoding UTF-8 -source 8 -target 8 -Xlint:all -Werror -d out/main @sources-main.txt
+            javac -encoding UTF-8 -source 8 -target 8 -Xlint:all -Werror -cp out/main -d out/test @sources-test.txt
+          else
+            javac -encoding UTF-8 --release 8 -Xlint:all,-options -Werror -d out/main @sources-main.txt
+            javac -encoding UTF-8 --release 8 -Xlint:all,-options -Werror -cp out/main -d out/test @sources-test.txt
+          fi
 
       - name: Run unit and integration test suite
         run: java -ea -Dfile.encoding=UTF-8 -cp out/main:out/test com.javatrading.guide.TradingGuideTestSuite
 
       - name: Package runnable JAR and smoke test CLI
         run: |
-          jar --create --file dist/trading-interview-guide.jar \
-            --main-class=com.javatrading.guide.TradingInterviewGuideApplication \
+          jar cfe dist/trading-interview-guide.jar \
+            com.javatrading.guide.TradingInterviewGuideApplication \
             -C out/main .
           java -Dfile.encoding=UTF-8 -jar dist/trading-interview-guide.jar --help
           java -Dfile.encoding=UTF-8 -jar dist/trading-interview-guide.jar --export dist/vistulo-senior-java-trading-guide.html
           grep -q "<meta charset='UTF-8'>" dist/vistulo-senior-java-trading-guide.html
 
-      - name: Verify Maven build (JDK 21)
-        if: matrix.java == '21'
+      - name: Verify Maven build (JDK 25 LTS)
+        if: matrix.java == '25'
         run: mvn -B -ntp clean package
 
       - name: Upload build artifacts
-        if: matrix.java == '21'
+        if: matrix.java == '25'
         uses: actions/upload-artifact@v4
         with:
           name: trading-interview-guide-dist

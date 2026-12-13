@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.0.0] - 2026-12-13
 
 ### Added
-- Modular pure-JDK 11+ architecture under `com.javatrading.guide` with zero external runtime dependencies.
+- Modular pure-JDK 8+ architecture under `com.javatrading.guide` with zero external runtime dependencies, verified across all Java LTS releases (8, 11, 17, 21, 25).
 - Design patterns: Builder (`ServerConfig`, `HtmlBuilder`), Strategy (`RouteHandler`, `GuideSection`), Decorator (`SafeHttpHandler`), Front Controller (`HttpRequestRouter`), Template Method (`HtmlDocumentAssembler`), Registry (`GuideSectionRegistry`), and Facade (`GuideHttpServer`).
 - Embedded `HttpServer` with automatic port fallback, UTF-8 enforcement across all HTTP/HTML layers, `/health`, `/download`, and `/favicon.svg` endpoints, plus CLI `--export` offline HTML generation.
 - Responsive educational guide covering Core Java & data structures, Multi-threading & JMM, Low-Latency JVM tuning, Front-Office trading systems (Equities, FX, OMS, SOR), Market Data / TSDB / Pricing, and the Vistulo recruitment process.

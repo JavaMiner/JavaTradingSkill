@@ -23,22 +23,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Temurin JDK 21
+      - name: Set up Temurin JDK 25 LTS
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Compile, test, and package release artifacts
         run: |
           mkdir -p out/main out/test release
           find src/main/java -name "*.java" > sources-main.txt
-          javac -encoding UTF-8 --release 11 -Xlint:all -Werror -d out/main @sources-main.txt
+          javac -encoding UTF-8 --release 8 -Xlint:all,-options -Werror -d out/main @sources-main.txt
           find src/test/java -name "*.java" > sources-test.txt
-          javac -encoding UTF-8 --release 11 -Xlint:all -Werror -cp out/main -d out/test @sources-test.txt
+          javac -encoding UTF-8 --release 8 -Xlint:all,-options -Werror -cp out/main -d out/test @sources-test.txt
           java -ea -Dfile.encoding=UTF-8 -cp out/main:out/test com.javatrading.guide.TradingGuideTestSuite
-          jar --create --file release/trading-interview-guide.jar \
-            --main-class=com.javatrading.guide.TradingInterviewGuideApplication \
+          jar cfe release/trading-interview-guide.jar \
+            com.javatrading.guide.TradingInterviewGuideApplication \
             -C out/main .
           java -Dfile.encoding=UTF-8 -jar release/trading-interview-guide.jar --export release/vistulo-senior-java-trading-guide.html
           (cd release && sha256sum trading-interview-guide.jar vistulo-senior-java-trading-guide.html > SHA256SUMS.txt)

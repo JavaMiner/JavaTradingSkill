@@ -6,18 +6,18 @@ import com.javatrading.guide.render.GuideSectionRegistry;
 import com.javatrading.guide.render.HtmlBuilder;
 import com.javatrading.guide.render.HtmlDocumentAssembler;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 
 /**
- * Pure-JDK automated unit and integration test suite.
+ * Pure-JDK (Java 8+) automated unit and integration test suite.
  * Runs with zero external testing frameworks via {@code java -ea}.
  */
 public final class TradingGuideTestSuite {
@@ -95,9 +95,10 @@ public final class TradingGuideTestSuite {
             assertTrue(html.contains("id='" + id + "'"), "Missing section id: " + id);
         }
 
-        // Verify Polish diacritics survive intact
+        // Verify Polish diacritics and Java LTS overview survive intact
         assertTrue(html.contains("Wielowątkowość"), "Missing Polish UTF-8 text");
         assertTrue(html.contains("Złożoność obliczeniowa"), "Missing Polish UTF-8 diacritics");
+        assertTrue(html.contains("Java 25 (LTS)"), "Missing Java 25 LTS section");
         assertTrue(html.contains("OrderStateMachine.java"), "Missing OMS code example");
         passed++;
     }
@@ -108,7 +109,7 @@ public final class TradingGuideTestSuite {
         try {
             TradingInterviewGuideApplication.main(new String[]{"--export", outputFile.toString()});
             assertTrue(Files.exists(outputFile), "Exported HTML file does not exist");
-            String content = Files.readString(outputFile, StandardCharsets.UTF_8);
+            String content = new String(Files.readAllBytes(outputFile), StandardCharsets.UTF_8);
             assertTrue(content.contains("Senior Java Engineer (Trading Systems)"), "Exported content invalid");
         } finally {
             Files.deleteIfExists(outputFile);
@@ -122,65 +123,96 @@ public final class TradingGuideTestSuite {
         byte[] htmlBytes = assembler.assembleUtf8Bytes();
         ServerConfig config = ServerConfig.builder().host("127.0.0.1").port(0).build();
 
-        HttpClient client = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(5))
-                .build();
-
         try (GuideHttpServer server = new GuideHttpServer(config, htmlBytes)) {
             int port = server.start();
             assertTrue(port > 0, "Expected ephemeral bound port > 0");
             String baseUrl = "http://127.0.0.1:" + port;
 
-            HttpResponse<byte[]> indexRes = client.send(
-                    HttpRequest.newBuilder(URI.create(baseUrl + "/")).GET().build(),
-                    HttpResponse.BodyHandlers.ofByteArray());
-            assertTrue(indexRes.statusCode() == 200, "GET / expected 200, got " + indexRes.statusCode());
-            assertHeaderContains(indexRes, "Content-Type", "text/html; charset=UTF-8");
-            assertTrue(indexRes.body().length == htmlBytes.length, "GET / body length mismatch");
+            HttpResult indexRes = sendRequest("GET", baseUrl + "/", null);
+            assertTrue(indexRes.status == 200, "GET / expected 200, got " + indexRes.status);
+            assertContains(indexRes.contentType, "text/html; charset=UTF-8", "GET / Content-Type");
+            assertTrue(indexRes.body.length == htmlBytes.length, "GET / body length mismatch");
 
-            HttpResponse<Void> headRes = client.send(
-                    HttpRequest.newBuilder(URI.create(baseUrl + "/"))
-                            .method("HEAD", HttpRequest.BodyPublishers.noBody()).build(),
-                    HttpResponse.BodyHandlers.discarding());
-            assertTrue(headRes.statusCode() == 200, "HEAD / expected 200");
+            HttpResult headRes = sendRequest("HEAD", baseUrl + "/", null);
+            assertTrue(headRes.status == 200, "HEAD / expected 200, got " + headRes.status);
 
-            HttpResponse<String> healthRes = client.send(
-                    HttpRequest.newBuilder(URI.create(baseUrl + "/health")).GET().build(),
-                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            assertTrue(healthRes.statusCode() == 200, "GET /health expected 200");
-            assertHeaderContains(healthRes, "Content-Type", "application/json; charset=UTF-8");
-            assertTrue(healthRes.body().contains("\"status\":\"UP\""), "Health payload invalid");
+            HttpResult healthRes = sendRequest("GET", baseUrl + "/health", null);
+            assertTrue(healthRes.status == 200, "GET /health expected 200");
+            assertContains(healthRes.contentType, "application/json; charset=UTF-8", "GET /health Content-Type");
+            assertContains(new String(healthRes.body, StandardCharsets.UTF_8), "\"status\":\"UP\"", "Health payload");
 
-            HttpResponse<byte[]> dlRes = client.send(
-                    HttpRequest.newBuilder(URI.create(baseUrl + "/download")).GET().build(),
-                    HttpResponse.BodyHandlers.ofByteArray());
-            assertTrue(dlRes.statusCode() == 200, "GET /download expected 200");
-            assertHeaderContains(dlRes, "Content-Disposition", "attachment");
+            HttpResult dlRes = sendRequest("GET", baseUrl + "/download", null);
+            assertTrue(dlRes.status == 200, "GET /download expected 200");
+            assertContains(dlRes.contentDisposition, "attachment", "GET /download Content-Disposition");
 
-            HttpResponse<String> svgRes = client.send(
-                    HttpRequest.newBuilder(URI.create(baseUrl + "/favicon.svg")).GET().build(),
-                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            assertTrue(svgRes.statusCode() == 200, "GET /favicon.svg expected 200");
-            assertHeaderContains(svgRes, "Content-Type", "image/svg+xml; charset=UTF-8");
+            HttpResult svgRes = sendRequest("GET", baseUrl + "/favicon.svg", null);
+            assertTrue(svgRes.status == 200, "GET /favicon.svg expected 200");
+            assertContains(svgRes.contentType, "image/svg+xml; charset=UTF-8", "GET /favicon.svg Content-Type");
 
-            HttpResponse<String> notFoundRes = client.send(
-                    HttpRequest.newBuilder(URI.create(baseUrl + "/missing-route")).GET().build(),
-                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            assertTrue(notFoundRes.statusCode() == 404, "GET /missing-route expected 404");
+            HttpResult notFoundRes = sendRequest("GET", baseUrl + "/missing-route", null);
+            assertTrue(notFoundRes.status == 404, "GET /missing-route expected 404");
 
-            HttpResponse<String> methodNotAllowedRes = client.send(
-                    HttpRequest.newBuilder(URI.create(baseUrl + "/"))
-                            .POST(HttpRequest.BodyPublishers.ofString("x")).build(),
-                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            assertTrue(methodNotAllowedRes.statusCode() == 405, "POST / expected 405");
+            HttpResult methodNotAllowedRes = sendRequest("POST", baseUrl + "/", "x");
+            assertTrue(methodNotAllowedRes.status == 405, "POST / expected 405");
         }
         passed++;
     }
 
-    private static void assertHeaderContains(HttpResponse<?> response, String headerName, String expectedSubstring) {
-        String value = response.headers().firstValue(headerName).orElse("");
-        assertTrue(value.contains(expectedSubstring),
-                "Header " + headerName + " expected to contain '" + expectedSubstring + "', got '" + value + "'");
+    private static HttpResult sendRequest(String method, String urlString, String requestBody) throws IOException {
+        HttpURLConnection conn = (HttpURLConnection) URI.create(urlString).toURL().openConnection();
+        conn.setConnectTimeout(5000);
+        conn.setReadTimeout(5000);
+        conn.setRequestMethod(method);
+        if (requestBody != null) {
+            conn.setDoOutput(true);
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(requestBody.getBytes(StandardCharsets.UTF_8));
+            }
+        }
+        int status = conn.getResponseCode();
+        String contentType = conn.getHeaderField("Content-Type");
+        String contentDisposition = conn.getHeaderField("Content-Disposition");
+        byte[] bodyBytes = new byte[0];
+        if (!"HEAD".equalsIgnoreCase(method)) {
+            InputStream stream = (status >= 400) ? conn.getErrorStream() : conn.getInputStream();
+            if (stream != null) {
+                bodyBytes = readAll(stream);
+            }
+        }
+        conn.disconnect();
+        return new HttpResult(status, contentType == null ? "" : contentType,
+                contentDisposition == null ? "" : contentDisposition, bodyBytes);
+    }
+
+    private static byte[] readAll(InputStream is) throws IOException {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        byte[] buf = new byte[4096];
+        int read;
+        try (InputStream in = is) {
+            while ((read = in.read(buf)) != -1) {
+                baos.write(buf, 0, read);
+            }
+        }
+        return baos.toByteArray();
+    }
+
+    private static final class HttpResult {
+        final int status;
+        final String contentType;
+        final String contentDisposition;
+        final byte[] body;
+
+        HttpResult(int status, String contentType, String contentDisposition, byte[] body) {
+            this.status = status;
+            this.contentType = contentType;
+            this.contentDisposition = contentDisposition;
+            this.body = body;
+        }
+    }
+
+    private static void assertContains(String actual, String expectedSubstring, String label) {
+        assertTrue(actual != null && actual.contains(expectedSubstring),
+                label + " expected to contain '" + expectedSubstring + "', got '" + actual + "'");
     }
 
     private static void assertTrue(boolean condition, String message) {

@@ -156,7 +156,18 @@ public final class CoreJavaSection implements GuideSection {
                 + "}\n");
         html.topicEnd();
 
-        html.topicStart("s1-qa", "qa senior", "Pytania rekrutacyjne · Sekcja 1", "1.4 Pytania z rozmów: Core Java i struktury danych");
+        html.topicStart("s1-lts", "beginner senior", "Podstawy → Senior · Java 8–25", "1.4 Ewolucja wszystkich wersji Java LTS (8 → 11 → 17 → 21 → 25) w Trading Systems");
+        html.raw("<p>Na rozmowie w banku możesz trafić na serwisy działające na różnych wersjach LTS (lub migracje z 11/17 do 21/25). Warto znać kluczowe zmiany pod kątem <strong>latencji, pamięci i współbieżności</strong>:</p>\n");
+        html.raw("<div class='table-wrap'><table><thead><tr><th>Wersja</th><th>Kluczowe nowości w JDK</th><th>Znaczenie dla systemów tradingowych</th></tr></thead><tbody>\n");
+        html.raw("<tr><td><strong>Java 8 (LTS)</strong></td><td>Lambdy/Streams, <code>CompletableFuture</code>, <code>StampedLock</code>, <code>LongAdder</code>, Metaspace</td><td>Podstawa współbieżności, ale uwaga: Streams i przechwytujące lambdy alokują obiekty na gorącej ścieżce!</td></tr>\n");
+        html.raw("<tr><td><strong>Java 11 (LTS)</strong></td><td><code>VarHandle</code> (od 9), <code>Thread.onSpinWait()</code> (od 9), Compact Strings, EpsilonGC, JFR open-source</td><td>Przełom dla low-latency: <code>VarHandle</code> (acquire/release), instrukcja <code>PAUSE</code> w busy-spin, niższe zużycie RAM na <code>String</code>.</td></tr>\n");
+        html.raw("<tr><td><strong>Java 17 (LTS)</strong></td><td><code>record</code>, <code>sealed</code> classes, produkcyjne ZGC, silna enkapsulacja JDK internals</td><td>Czyste modele zdarzeń i maszyn stanów OMS, wymagane flagi <code>--add-opens</code> dla bibliotek off-heap (Chronicle/Aeron).</td></tr>\n");
+        html.raw("<tr><td><strong>Java 21 (LTS)</strong></td><td><strong>Generational ZGC</strong>, <strong>Virtual Threads</strong> (Loom), Sequenced Collections, Pattern Matching</td><td>Sub-ms pauzy GC przy dużych stertach. <em>Uwaga:</em> Virtual Threads są świetne do I/O, ale <strong>nie</strong> przyspieszają obliczeń CPU-bound i uwaga na pinning!</td></tr>\n");
+        html.raw("<tr><td><strong>Java 25 (LTS)</strong></td><td>Domyślny Generational ZGC, <strong>Compact Object Headers</strong> (JEP 519), finalne <strong>FFM API</strong> (<code>MemorySegment</code>), <strong>Scoped Values</strong>, AOT class loading</td><td>Mniejsze nagłówki obiektów (lepsza gęstość L1/L2 cache!), bezpieczny dostęp off-heap bez <code>sun.misc.Unsafe</code> oraz szybsza rozgrzewka JVM.</td></tr>\n");
+        html.raw("</tbody></table></div>\n");
+        html.topicEnd();
+
+        html.topicStart("s1-qa", "qa senior", "Pytania rekrutacyjne · Sekcja 1", "1.5 Pytania z rozmów: Core Java i struktury danych");
         html.raw("<div class='qa-group'>\n");
         html.questionAccordion("q1-1", "[Written Screen / Tech] Jak działa HashMap w Javie 8+ i dlaczego zmiana klucza po wstawieniu psuje mapę?",
                 "<p><code>HashMap</code> utrzymuje tablicę bucketów o rozmiarze będącym potęgą 2. Indeks wyliczany jest przez <code>(n - 1) &amp; spread(key.hashCode())</code>. Kolizje trafiają na listę powiązaną, która po przekroczeniu 8 elementów (przy tablicy ≥ 64) zamienia się w drzewo czerwono-czarne (<code>O(log n)</code>).</p>"

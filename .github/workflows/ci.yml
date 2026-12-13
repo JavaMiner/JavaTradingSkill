@@ -37,8 +37,8 @@ jobs:
             javac -encoding UTF-8 -source 8 -target 8 -Xlint:all -Werror -d out/main @sources-main.txt
             javac -encoding UTF-8 -source 8 -target 8 -Xlint:all -Werror -cp out/main -d out/test @sources-test.txt
           else
-            javac -encoding UTF-8 --release 8 -Xlint:all -Werror -d out/main @sources-main.txt
-            javac -encoding UTF-8 --release 8 -Xlint:all -Werror -cp out/main -d out/test @sources-test.txt
+            javac -encoding UTF-8 --release 8 -Xlint:all,-options -Werror -d out/main @sources-main.txt
+            javac -encoding UTF-8 --release 8 -Xlint:all,-options -Werror -cp out/main -d out/test @sources-test.txt
           fi
 
       - name: Run unit and integration test suite

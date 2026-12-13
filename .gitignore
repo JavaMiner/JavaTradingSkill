@@ -1,0 +1,11 @@
+*.class
+*.jar
+*.log
+out/
+build/
+target/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+vistulo-senior-java-trading-guide.html

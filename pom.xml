@@ -10,7 +10,7 @@
     <packaging>jar</packaging>
 
     <name>Java Trading Systems Interview Guide</name>
-    <description>Zero-dependency pure-JDK HTTP server and interactive study guide for Senior Java Engineer (Trading Systems) interviews.</description>
+    <description>Zero-dependency pure-JDK HTTP server and interactive study guide (Java 8, 11, 17, 21, 25 LTS) for Senior Java Engineer (Trading Systems) interviews.</description>
     <url>https://github.com/JavaMiner/JavaTradingSkill</url>
 
     <licenses>
@@ -23,7 +23,7 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <maven.compiler.release>11</maven.compiler.release>
+        <maven.compiler.release>8</maven.compiler.release>
     </properties>
 
     <build>

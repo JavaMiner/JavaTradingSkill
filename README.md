@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/JavaMiner/JavaTradingSkill/actions/workflows/ci.yml/badge.svg)](https://github.com/JavaMiner/JavaTradingSkill/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/JavaMiner/JavaTradingSkill?include_prereleases&label=release)](https://github.com/JavaMiner/JavaTradingSkill/releases)
-[![Java](https://img.shields.io/badge/Java-11%2B%20(11%20%7C%2017%20%7C%2021)-007396?logo=openjdk&logoColor=white)](https://adoptium.net/)
+[![Java](https://img.shields.io/badge/Java_LTS-8%20%7C%2011%20%7C%2017%20%7C%2021%20%7C%2025-007396?logo=openjdk&logoColor=white)](https://adoptium.net/)
 [![Dependencies](https://img.shields.io/badge/dependencies-zero%20(Pure%20JDK)-10b981)](pom.xml)
-[![Encoding](https://img.shields.io/badge/encoding-UTF--8-blue)](#utf-8--network-guarantees)
+[![Encoding](https://img.shields.io/badge/encoding-UTF--8-blue)](#http-endpoints)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 A **zero-dependency, pure-Java** embedded HTTP server and standalone offline HTML generator delivering an interactive study guide tailored for **Senior Java Engineer (Trading Systems)** interviews (equities, FX, options, OMS, order routing, and microsecond-level JVM performance).
@@ -15,7 +15,7 @@ A **zero-dependency, pure-Java** embedded HTTP server and standalone offline HTM
 
 ## Key Features
 
-- **100% Pure JDK (Java 11+)**: Built exclusively on standard JDK APIs (`com.sun.net.httpserver.HttpServer`, `java.nio`, `java.util.concurrent`) — zero Spring, Jackson, or external runtime libraries.
+- **100% Pure JDK (All Java LTS: 8, 11, 17, 21, 25)**: Built exclusively on standard JDK APIs (`com.sun.net.httpserver.HttpServer`, `java.nio`, `java.util.concurrent`) — zero Spring, Jackson, or external runtime libraries.
 - **Resilient Embedded HTTP Server**: Binds to `0.0.0.0` (with automatic fallback scanning across ports `8080..8099`), prints local & LAN IPv4 URLs for smartphone testing, drains request streams for HTTP keep-alive, and shuts down gracefully.
 - **Standalone Offline Export**: Generates a self-contained UTF-8 HTML file via `--export` or `GET /download`.
 - **Responsive UI (RWD) + Light/Dark Mode**: Sticky desktop sidebar with scroll-spy, mobile drawer navigation, horizontal-overflow-safe code blocks, `localStorage` theme persistence (`prefers-color-scheme` aware), interactive progress checklist, live search/filters, expandable Q&A accordions, and a built-in Java syntax highlighter.
@@ -72,7 +72,7 @@ TradingInterviewGuideApplication (Entry Point)
 ### 1. Compile & Run with Pure JDK (`javac` / `java`)
 
 ```text
-javac -encoding UTF-8 --release 11 -Xlint:all -Werror -d out/main src/main/java/com/javatrading/guide/config/*.java src/main/java/com/javatrading/guide/http/*.java src/main/java/com/javatrading/guide/render/*.java src/main/java/com/javatrading/guide/render/sections/*.java src/main/java/com/javatrading/guide/*.java
+javac -encoding UTF-8 -d out/main src/main/java/com/javatrading/guide/config/*.java src/main/java/com/javatrading/guide/http/*.java src/main/java/com/javatrading/guide/render/*.java src/main/java/com/javatrading/guide/render/sections/*.java src/main/java/com/javatrading/guide/*.java
 java -Dfile.encoding=UTF-8 -cp out/main com.javatrading.guide.TradingInterviewGuideApplication
 ```
 
@@ -118,17 +118,17 @@ java -Dfile.encoding=UTF-8 -jar target/trading-interview-guide-1.0.0.jar
 
 ## Testing & CI/CD Pipeline
 
-The pure-JDK test suite (`TradingGuideTestSuite`) exercises CLI validation, XSS/HTML escaping, UTF-8 document integrity, `--export` file generation, and live HTTP endpoint integration tests (`200`, `404`, `405`, `HEAD`, headers) using `java.net.http.HttpClient`.
+The pure-JDK test suite (`TradingGuideTestSuite`) exercises CLI validation, XSS/HTML escaping, UTF-8 document integrity, `--export` file generation, and live HTTP endpoint integration tests (`200`, `404`, `405`, `HEAD`, headers) using `java.net.HttpURLConnection`.
 
-Run tests locally (using JDK 11+):
+Run tests locally (using any Java LTS: 8, 11, 17, 21, or 25):
 
 ```text
-javac -encoding UTF-8 --release 11 -Xlint:all -Werror -cp out/main -d out/test src/test/java/com/javatrading/guide/TradingGuideTestSuite.java
+javac -encoding UTF-8 -cp out/main -d out/test src/test/java/com/javatrading/guide/TradingGuideTestSuite.java
 java -ea -Dfile.encoding=UTF-8 -cp out/main:out/test com.javatrading.guide.TradingGuideTestSuite
 ```
 
 ### GitHub Actions Workflows
-- **CI (`.github/workflows/ci.yml`)**: Runs on every push/PR to `main` across **JDK 11, 17, and 21** with strict `-Xlint:all -Werror`, executes `TradingGuideTestSuite`, verifies `--export` and runnable JAR packaging, and checks `mvn clean package`.
+- **CI (`.github/workflows/ci.yml`)**: Runs on every push/PR to `main` across **all Java LTS versions: JDK 8, 11, 17, 21, and 25** with strict `-Xlint:all -Werror`, executes `TradingGuideTestSuite`, verifies `--export` and runnable JAR packaging, and checks `mvn clean package`.
 - **Release (`.github/workflows/release.yml`)**: Triggered by `v*` tags or manual workflow dispatch; builds and publishes `trading-interview-guide.jar`, `vistulo-senior-java-trading-guide.html`, and `SHA256SUMS.txt` to GitHub Releases.
 
 ---

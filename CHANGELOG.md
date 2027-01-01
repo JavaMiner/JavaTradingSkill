@@ -25,3 +25,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Responsive educational guide covering Core Java & data structures, Multi-threading & JMM, Low-Latency JVM tuning, Front-Office trading systems (Equities, FX, OMS, SOR), Market Data / TSDB / Pricing, and the Vistulo recruitment process.
 - Interactive Light/Dark theme persistence, `localStorage` progress checklist, live search/filtering, Q&A accordions, and client-side Java syntax highlighter.
 - Pure-JDK unit and HTTP integration test suite (`TradingGuideTestSuite`), Maven project descriptor (`pom.xml`), and GitHub Actions CI & Release workflows.
+
+[1.1.0]: https://github.com/JavaMiner/JavaTradingSkill/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/JavaMiner/JavaTradingSkill/releases/tag/v1.0.0

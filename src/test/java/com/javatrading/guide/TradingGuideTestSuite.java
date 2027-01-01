@@ -22,22 +22,22 @@ import java.nio.file.Path;
  */
 public final class TradingGuideTestSuite {
 
-    private static int passed = 0;
+    private static final int READ_BUFFER_SIZE = 4096;
 
-    private TradingGuideTestSuite() {
-    }
+    private int passed = 0;
 
     public static void main(String[] args) throws Exception {
-        testServerConfigDefaultsAndParsing();
-        testServerConfigValidationErrors();
-        testHtmlEscaping();
-        testDocumentAssemblyAndUtf8Content();
-        testExportCliMode();
-        testEmbeddedHttpServerEndpoints();
-        System.out.println("ALL TESTS PASSED (" + passed + " test suites verified).");
+        TradingGuideTestSuite suite = new TradingGuideTestSuite();
+        suite.testServerConfigDefaultsAndParsing();
+        suite.testServerConfigValidationErrors();
+        suite.testHtmlEscaping();
+        suite.testDocumentAssemblyAndUtf8Content();
+        suite.testExportCliMode();
+        suite.testEmbeddedHttpServerEndpoints();
+        System.out.println("ALL TESTS PASSED (" + suite.passed + " test suites verified).");
     }
 
-    private static void testServerConfigDefaultsAndParsing() {
+    private void testServerConfigDefaultsAndParsing() {
         ServerConfig defaults = ServerConfig.fromArgs(new String[0]);
         assertTrue(ServerConfig.DEFAULT_HOST.equals(defaults.host()), "Default host mismatch");
         assertTrue(defaults.port() == ServerConfig.DEFAULT_PORT, "Default port mismatch");
@@ -54,7 +54,7 @@ public final class TradingGuideTestSuite {
         passed++;
     }
 
-    private static void testServerConfigValidationErrors() {
+    private void testServerConfigValidationErrors() {
         boolean threwInvalidPort = false;
         try {
             ServerConfig.fromArgs(new String[]{"--port", "70000"});
@@ -73,7 +73,7 @@ public final class TradingGuideTestSuite {
         passed++;
     }
 
-    private static void testHtmlEscaping() {
+    private void testHtmlEscaping() {
         String raw = "<script>alert('xss' & \"test\")</script>";
         String escaped = HtmlBuilder.escapeHtml(raw);
         assertTrue("&lt;script&gt;alert(&#39;xss&#39; &amp; &quot;test&quot;)&lt;/script&gt;".equals(escaped),
@@ -81,7 +81,7 @@ public final class TradingGuideTestSuite {
         passed++;
     }
 
-    private static void testDocumentAssemblyAndUtf8Content() {
+    private void testDocumentAssemblyAndUtf8Content() {
         HtmlDocumentAssembler assembler = new HtmlDocumentAssembler(GuideSectionRegistry.defaultRegistry());
         String html = assembler.assembleHtml();
 
@@ -103,11 +103,12 @@ public final class TradingGuideTestSuite {
         passed++;
     }
 
-    private static void testExportCliMode() throws IOException {
+    private void testExportCliMode() throws IOException {
         Path tempDir = Files.createTempDirectory("trading-guide-export-test");
         Path outputFile = tempDir.resolve("guide.html");
         try {
-            TradingInterviewGuideApplication.main(new String[]{"--export", outputFile.toString()});
+            int exitCode = TradingInterviewGuideApplication.run(new String[]{"--export", outputFile.toString()});
+            assertTrue(exitCode == 0, "Export run() expected exit code 0, got " + exitCode);
             assertTrue(Files.exists(outputFile), "Exported HTML file does not exist");
             String content = new String(Files.readAllBytes(outputFile), StandardCharsets.UTF_8);
             assertTrue(content.contains("Senior Java Engineer (Trading Systems)"), "Exported content invalid");
@@ -118,7 +119,7 @@ public final class TradingGuideTestSuite {
         passed++;
     }
 
-    private static void testEmbeddedHttpServerEndpoints() throws Exception {
+    private void testEmbeddedHttpServerEndpoints() throws Exception {
         HtmlDocumentAssembler assembler = new HtmlDocumentAssembler(GuideSectionRegistry.defaultRegistry());
         byte[] htmlBytes = assembler.assembleUtf8Bytes();
         ServerConfig config = ServerConfig.builder().host("127.0.0.1").port(0).build();
@@ -186,7 +187,7 @@ public final class TradingGuideTestSuite {
 
     private static byte[] readAll(InputStream is) throws IOException {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        byte[] buf = new byte[4096];
+        byte[] buf = new byte[READ_BUFFER_SIZE];
         int read;
         try (InputStream in = is) {
             while ((read = in.read(buf)) != -1) {
@@ -210,12 +211,12 @@ public final class TradingGuideTestSuite {
         }
     }
 
-    private static void assertContains(String actual, String expectedSubstring, String label) {
+    private void assertContains(String actual, String expectedSubstring, String label) {
         assertTrue(actual != null && actual.contains(expectedSubstring),
                 label + " expected to contain '" + expectedSubstring + "', got '" + actual + "'");
     }
 
-    private static void assertTrue(boolean condition, String message) {
+    private void assertTrue(boolean condition, String message) {
         if (!condition) {
             throw new AssertionError(message);
         }

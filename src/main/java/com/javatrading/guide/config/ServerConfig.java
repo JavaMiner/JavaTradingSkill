@@ -26,30 +26,55 @@ public final class ServerConfig {
         this.helpRequested = builder.helpRequested;
     }
 
+    /**
+     * Returns the bind address.
+     */
     public String host() {
         return host;
     }
 
+    /**
+     * Returns the bind port ({@code 0} means an ephemeral port chosen by the OS).
+     */
     public int port() {
         return port;
     }
 
+    /**
+     * Returns the export target path, or {@code null} when not in export mode.
+     */
     public Path exportPath() {
         return exportPath;
     }
 
+    /**
+     * Returns {@code true} when an export path was configured.
+     */
     public boolean isExportMode() {
         return exportPath != null;
     }
 
+    /**
+     * Returns {@code true} when {@code --help}/{@code -h} was requested.
+     */
     public boolean isHelpRequested() {
         return helpRequested;
     }
 
+    /**
+     * Returns a new {@link Builder} with default host/port.
+     */
     public static Builder builder() {
         return new Builder();
     }
 
+    /**
+     * Parses CLI arguments (and the {@code PORT} environment variable) into a validated config.
+     *
+     * @param args CLI arguments, or {@code null} for defaults
+     * @return the parsed configuration
+     * @throws IllegalArgumentException on unknown arguments or invalid values
+     */
     public static ServerConfig fromArgs(String[] args) {
         Builder builder = builder().port(resolveInitialPort());
         if (args == null) {
@@ -104,16 +129,22 @@ public final class ServerConfig {
 
     private static int parsePort(String raw) {
         try {
-            int parsed = Integer.parseInt(raw.trim());
-            if (parsed < 0 || parsed > 65535) {
-                throw new IllegalArgumentException("Port out of range (0-65535): " + parsed);
-            }
-            return parsed;
+            return validatePort(Integer.parseInt(raw.trim()));
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("Invalid port number: " + raw, e);
         }
     }
 
+    private static int validatePort(int port) {
+        if (port < 0 || port > 65535) {
+            throw new IllegalArgumentException("Port out of range (0-65535): " + port);
+        }
+        return port;
+    }
+
+    /**
+     * Builder for {@link ServerConfig} with validated setters.
+     */
     public static final class Builder {
         private String host = DEFAULT_HOST;
         private int port = DEFAULT_PORT;
@@ -134,15 +165,12 @@ public final class ServerConfig {
         }
 
         public Builder port(int port) {
-            if (port < 0 || port > 65535) {
-                throw new IllegalArgumentException("Port out of range (0-65535): " + port);
-            }
-            this.port = port;
+            this.port = validatePort(port);
             return this;
         }
 
         public Builder exportPath(Path exportPath) {
-            this.exportPath = exportPath;
+            this.exportPath = Objects.requireNonNull(exportPath, "exportPath must not be null");
             return this;
         }
 

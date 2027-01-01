@@ -2,6 +2,7 @@ package com.javatrading.guide.http;
 
 import com.sun.net.httpserver.HttpExchange;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashMap;
@@ -19,11 +20,11 @@ public final class HttpRequestRouter implements RouteHandler {
 
     private HttpRequestRouter(Map<String, RouteHandler> routes) {
         this.routes = Collections.unmodifiableMap(new HashMap<>(routes));
-        this.notFoundBody = ("<!DOCTYPE html><html lang='pl'><head><meta charset='UTF-8'>"
-                + "<title>404 - Nie znaleziono</title></head>"
+        this.notFoundBody = ("<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'>"
+                + "<title>404 - Not Found</title></head>"
                 + "<body style='font-family:sans-serif;padding:2rem;'>"
-                + "<h1>404 - Nie znaleziono strony</h1>"
-                + "<p><a href='/'>Wróć do przewodnika Senior Java Trading Systems</a></p>"
+                + "<h1>404 - Page Not Found</h1>"
+                + "<p><a href='/'>Back to the Senior Java Trading Systems guide</a></p>"
                 + "</body></html>").getBytes(StandardCharsets.UTF_8);
     }
 
@@ -32,7 +33,7 @@ public final class HttpRequestRouter implements RouteHandler {
     }
 
     @Override
-    public HttpResponse handle(HttpExchange exchange) throws java.io.IOException {
+    public HttpResponse handle(HttpExchange exchange) throws IOException {
         String path = exchange.getRequestURI().getPath();
         RouteHandler handler = routes.get(path);
         if (handler != null) {
@@ -50,6 +51,9 @@ public final class HttpRequestRouter implements RouteHandler {
         public Builder register(String path, RouteHandler handler) {
             Objects.requireNonNull(path, "path must not be null");
             Objects.requireNonNull(handler, "handler must not be null");
+            if (routes.containsKey(path)) {
+                throw new IllegalArgumentException("Duplicate route registered: " + path);
+            }
             routes.put(path, handler);
             return this;
         }

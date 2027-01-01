@@ -74,7 +74,7 @@ public final class ConcurrencySection implements GuideSection {
                 + "    @SuppressWarnings(\"unchecked\")\n"
                 + "    public SpscRingBuffer(int capacityPowerOfTwo) {\n"
                 + "        if (Integer.bitCount(capacityPowerOfTwo) != 1) {\n"
-                + "            throw new IllegalArgumentException(\"Pojemność musi być potęgą dwójki\");\n"
+                + "            throw new IllegalArgumentException(\"Capacity must be a power of two\");\n"
                 + "        }\n"
                 + "        this.buffer = (T[]) new Object[capacityPowerOfTwo];\n"
                 + "        this.mask = capacityPowerOfTwo - 1;\n"

@@ -10,7 +10,6 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.NetworkInterface;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.List;
@@ -27,6 +26,7 @@ public final class GuideHttpServer implements AutoCloseable {
 
     private static final int MAX_PORT_FALLBACK_TRIES = 20;
     private static final int SOCKET_BACKLOG = 128;
+    private static final int SHUTDOWN_TIMEOUT_SECONDS = 3;
 
     private static final String FAVICON_SVG =
             "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>"
@@ -47,6 +47,14 @@ public final class GuideHttpServer implements AutoCloseable {
         this.guideHtmlBytes = Objects.requireNonNull(guideHtmlBytes, "guideHtmlBytes must not be null");
     }
 
+    /**
+     * Binds the server to the configured host/port (with automatic fallback to the
+     * next free port when the requested one is busy), wires the route table from
+     * {@link GuideRoutes}, and starts accepting requests.
+     *
+     * @return the actual bound port (useful when port {@code 0} requests an ephemeral port)
+     * @throws IOException if no port could be bound
+     */
     public int start() throws IOException {
         if (server != null) {
             return boundPort;
@@ -78,17 +86,7 @@ public final class GuideHttpServer implements AutoCloseable {
         }
 
         final byte[] faviconBytes = FAVICON_SVG.getBytes(StandardCharsets.UTF_8);
-        final byte[] healthBytes = ("{\"status\":\"UP\",\"charset\":\"UTF-8\",\"port\":" + boundPort
-                + ",\"startedAt\":\"" + Instant.now().toString() + "\"}").getBytes(StandardCharsets.UTF_8);
-
-        HttpRequestRouter router = HttpRequestRouter.builder()
-                .register("/", exchange -> HttpResponse.html(200, guideHtmlBytes))
-                .register("/index.html", exchange -> HttpResponse.html(200, guideHtmlBytes))
-                .register("/download", exchange -> HttpResponse.attachmentHtml(guideHtmlBytes, ServerConfig.DEFAULT_EXPORT_FILENAME))
-                .register("/favicon.svg", exchange -> HttpResponse.svg(faviconBytes))
-                .register("/favicon.ico", exchange -> HttpResponse.svg(faviconBytes))
-                .register("/health", exchange -> HttpResponse.json(200, healthBytes))
-                .build();
+        RouteHandler router = GuideRoutes.create(guideHtmlBytes, faviconBytes, boundPort);
 
         server.createContext("/", new SafeHttpHandler(router));
         int threads = Math.max(4, Runtime.getRuntime().availableProcessors());
@@ -98,10 +96,16 @@ public final class GuideHttpServer implements AutoCloseable {
         return boundPort;
     }
 
+    /**
+     * Returns the port the server is actually bound to, or {@code -1} before {@link #start()}.
+     */
     public int boundPort() {
         return boundPort;
     }
 
+    /**
+     * Prints the human-readable startup banner with the local/LAN URLs.
+     */
     public void printStartupBanner() {
         System.out.println("=================================================================");
         System.out.println("  Senior Java Engineer (Trading Systems) - Interview Guide");
@@ -121,6 +125,9 @@ public final class GuideHttpServer implements AutoCloseable {
         System.out.println("=================================================================");
     }
 
+    /**
+     * Registers a JVM shutdown hook that stops the server gracefully on Ctrl+C / SIGTERM.
+     */
     public void registerShutdownHook() {
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             System.out.println("\nShutting down HTTP server...");
@@ -137,7 +144,7 @@ public final class GuideHttpServer implements AutoCloseable {
         if (executor != null) {
             executor.shutdown();
             try {
-                if (!executor.awaitTermination(3, TimeUnit.SECONDS)) {
+                if (!executor.awaitTermination(SHUTDOWN_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
                     executor.shutdownNow();
                 }
             } catch (InterruptedException ignored) {

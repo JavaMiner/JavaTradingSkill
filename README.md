@@ -80,7 +80,7 @@ java -Dfile.encoding=UTF-8 -cp out/main com.javatrading.guide.TradingInterviewGu
 
 ```text
 mvn clean package
-java -Dfile.encoding=UTF-8 -jar target/trading-interview-guide-1.0.0.jar
+java -Dfile.encoding=UTF-8 -jar target/trading-interview-guide-1.1.0.jar
 ```
 
 ### 3. CLI Options

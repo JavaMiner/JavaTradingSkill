@@ -18,7 +18,12 @@ public final class TradingInterviewGuideApplication {
     }
 
     public static void main(String[] args) {
-        System.exit(run(args));
+        int exitCode = run(args);
+        if (exitCode != 0) {
+            System.exit(exitCode);
+        }
+        // On success in server mode, non-daemon HTTP threads keep the JVM alive
+        // until Ctrl+C / SIGTERM triggers the graceful shutdown hook.
     }
 
     /**

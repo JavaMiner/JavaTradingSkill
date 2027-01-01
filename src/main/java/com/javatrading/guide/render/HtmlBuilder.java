@@ -9,20 +9,42 @@ public final class HtmlBuilder {
 
     private final StringBuilder sb;
 
+    /**
+     * Creates a builder with the given initial buffer capacity.
+     *
+     * @param initialCapacity initial {@link StringBuilder} capacity
+     */
     public HtmlBuilder(int initialCapacity) {
         this.sb = new StringBuilder(initialCapacity);
     }
 
+    /**
+     * Appends raw (already-safe) HTML without escaping.
+     *
+     * @param html raw HTML fragment
+     * @return this builder for chaining
+     */
     public HtmlBuilder raw(String html) {
         sb.append(html);
         return this;
     }
 
+    /**
+     * Appends HTML-escaped text.
+     *
+     * @param text text to escape and append
+     * @return this builder for chaining
+     */
     public HtmlBuilder escaped(String text) {
         sb.append(escapeHtml(text));
         return this;
     }
 
+    /**
+     * Appends a section header block (eyebrow, title, subtitle).
+     *
+     * @return this builder for chaining
+     */
     public HtmlBuilder sectionHeader(String eyebrow, String title, String subtitle) {
         sb.append("  <div class='section-header'>\n");
         sb.append("    <div class='section-num'>").append(escapeHtml(eyebrow)).append("</div>\n");
@@ -32,6 +54,11 @@ public final class HtmlBuilder {
         return this;
     }
 
+    /**
+     * Opens a topic card with its header and completion checkbox.
+     *
+     * @return this builder for chaining
+     */
     public HtmlBuilder topicStart(String id, String tags, String pillText, String title) {
         sb.append("  <article class='topic-card' data-topic-id='").append(escapeHtml(id))
           .append("' data-tags='").append(escapeHtml(tags)).append("'>\n");
@@ -46,11 +73,21 @@ public final class HtmlBuilder {
         return this;
     }
 
+    /**
+     * Closes the current topic card.
+     *
+     * @return this builder for chaining
+     */
     public HtmlBuilder topicEnd() {
         sb.append("  </article>\n");
         return this;
     }
 
+    /**
+     * Appends a Java code block with a copy button (code is HTML-escaped).
+     *
+     * @return this builder for chaining
+     */
     public HtmlBuilder javaCodeBlock(String id, String title, String rawJavaCode) {
         sb.append("    <div class='code-wrap'>\n");
         sb.append("      <div class='code-header'><span>").append(escapeHtml(title))
@@ -62,6 +99,11 @@ public final class HtmlBuilder {
         return this;
     }
 
+    /**
+     * Appends a Q&amp;A accordion item (question is escaped, answer is trusted HTML).
+     *
+     * @return this builder for chaining
+     */
     public HtmlBuilder questionAccordion(String id, String questionTitle, String answerHtml) {
         sb.append("      <details class='qa-item' id='").append(escapeHtml(id)).append("'>\n");
         sb.append("        <summary><span>").append(escapeHtml(questionTitle)).append("</span></summary>\n");
@@ -75,6 +117,12 @@ public final class HtmlBuilder {
         return sb.toString();
     }
 
+    /**
+     * Escapes the five HTML-special characters ({@code & < > " '}) in the given text.
+     *
+     * @param input text to escape (must not be null)
+     * @return the escaped text
+     */
     public static String escapeHtml(String input) {
         Objects.requireNonNull(input, "input must not be null");
         StringBuilder out = new StringBuilder(input.length() + 16);

@@ -18,27 +18,37 @@ public final class TradingInterviewGuideApplication {
     }
 
     public static void main(String[] args) {
+        System.exit(run(args));
+    }
+
+    /**
+     * Runs the application logic and returns the process exit code ({@code 0} on success,
+     * {@code 1} on failure). Kept separate from {@link #main(String[])} so the behavior
+     * can be exercised from tests without terminating the JVM.
+     *
+     * @param args CLI arguments forwarded to {@link ServerConfig#fromArgs(String[])}
+     * @return the exit code
+     */
+    static int run(String[] args) {
         ServerConfig config;
         try {
             config = ServerConfig.fromArgs(args);
         } catch (IllegalArgumentException e) {
             System.err.println("Argument error: " + e.getMessage());
             printUsage();
-            System.exit(1);
-            return;
+            return 1;
         }
 
         if (config.isHelpRequested()) {
             printUsage();
-            return;
+            return 0;
         }
 
         HtmlDocumentAssembler assembler = new HtmlDocumentAssembler(GuideSectionRegistry.defaultRegistry());
         byte[] htmlBytes = assembler.assembleUtf8Bytes();
 
         if (config.isExportMode()) {
-            exportStandaloneHtml(config.exportPath(), htmlBytes);
-            return;
+            return exportStandaloneHtml(config.exportPath(), htmlBytes);
         }
 
         GuideHttpServer server = new GuideHttpServer(config, htmlBytes);
@@ -46,15 +56,16 @@ public final class TradingInterviewGuideApplication {
             server.start();
             server.registerShutdownHook();
             server.printStartupBanner();
+            return 0;
         } catch (IOException e) {
             System.err.println("Failed to start HTTP server: " + e.getMessage());
             e.printStackTrace(System.err);
             server.close();
-            System.exit(1);
+            return 1;
         }
     }
 
-    private static void exportStandaloneHtml(Path exportPath, byte[] htmlBytes) {
+    private static int exportStandaloneHtml(Path exportPath, byte[] htmlBytes) {
         try {
             Path target = exportPath.toAbsolutePath();
             if (target.getParent() != null) {
@@ -63,9 +74,10 @@ public final class TradingInterviewGuideApplication {
             Files.write(target, htmlBytes);
             System.out.println("Exported standalone UTF-8 HTML guide: " + target);
             System.out.println("Size: " + htmlBytes.length + " bytes");
+            return 0;
         } catch (IOException e) {
             System.err.println("Failed to export HTML guide: " + e.getMessage());
-            System.exit(1);
+            return 1;
         }
     }
 

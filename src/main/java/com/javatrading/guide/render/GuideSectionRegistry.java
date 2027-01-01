@@ -7,9 +7,11 @@ import com.javatrading.guide.render.sections.NiceToHaveSection;
 import com.javatrading.guide.render.sections.RecruitmentSection;
 import com.javatrading.guide.render.sections.TradingSystemsSection;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Registry holding the ordered collection of {@link GuideSection} implementations.
@@ -19,7 +21,8 @@ public final class GuideSectionRegistry {
     private final List<GuideSection> sections;
 
     public GuideSectionRegistry(List<GuideSection> sections) {
-        this.sections = Collections.unmodifiableList(sections);
+        this.sections = Collections.unmodifiableList(
+                new ArrayList<>(Objects.requireNonNull(sections, "sections must not be null")));
     }
 
     public static GuideSectionRegistry defaultRegistry() {

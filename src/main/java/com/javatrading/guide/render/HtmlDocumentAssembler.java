@@ -1,6 +1,7 @@
 package com.javatrading.guide.render;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -9,20 +10,27 @@ import java.util.Objects;
  */
 public final class HtmlDocumentAssembler {
 
+    private static final int INITIAL_CAPACITY = 160_000;
+
     private final GuideSectionRegistry registry;
 
     public HtmlDocumentAssembler(GuideSectionRegistry registry) {
         this.registry = Objects.requireNonNull(registry, "registry must not be null");
     }
 
+    /**
+     * Assembles the complete standalone UTF-8 HTML document from all registered sections.
+     *
+     * @return the full HTML document as a string
+     */
     public String assembleHtml() {
-        HtmlBuilder html = new HtmlBuilder(160_000);
+        HtmlBuilder html = new HtmlBuilder(INITIAL_CAPACITY);
         html.raw("<!DOCTYPE html>\n<html lang='pl'>\n");
         appendHead(html);
         html.raw("<body>\n");
         appendTopBarAndDrawer(html);
         html.raw("<div class='app-shell'>\n");
-        appendSidebar(html);
+        appendSidebar(html, registry.sections());
         html.raw("<main class='main-content' id='mainContent'>\n");
         appendHeroAndToolbar(html);
         for (GuideSection section : registry.sections()) {
@@ -30,12 +38,18 @@ public final class HtmlDocumentAssembler {
         }
         appendChecklistAndFooter(html);
         html.raw("</main>\n</div>\n");
-        html.raw("<button class='back-to-top' id='backToTop' type='button' aria-label='Wróć na górę' title='Wróć na górę'>↑</button>\n");
+        html.raw("<button class='back-to-top' id='backToTop' type='button' aria-label='Wróć na górę' "
+                + "title='Wróć na górę'>↑</button>\n");
         HtmlStylesAndScripts.appendScripts(html);
         html.raw("</body>\n</html>\n");
         return html.toString();
     }
 
+    /**
+     * Assembles the HTML document and encodes it as UTF-8 bytes ready for HTTP serving or file export.
+     *
+     * @return the full HTML document encoded in UTF-8
+     */
     public byte[] assembleUtf8Bytes() {
         return assembleHtml().getBytes(StandardCharsets.UTF_8);
     }
@@ -78,14 +92,15 @@ public final class HtmlDocumentAssembler {
         html.raw("    </div>\n");
         html.raw("    <div class='topbar-actions'>\n");
         html.raw("      <a class='btn' href='/download' title='Pobierz jako samodzielny plik HTML offline'>⬇ <span class='hide-mobile'>Offline HTML</span></a>\n");
-        html.raw("      <button class='btn' id='themeToggleBtn' type='button' aria-label='Przełącz motyw dzienny lub nocny'><span id='themeIcon'>🌙</span> <span class='hide-mobile' id='themeLabel'>Tryb nocny</span></button>\n");
+        html.raw("      <button class='btn' id='themeToggleBtn' type='button' aria-label='Przełącz motyw dzienny lub nocny'>"
+                + "<span id='themeIcon'>🌙</span> <span class='hide-mobile' id='themeLabel'>Tryb nocny</span></button>\n");
         html.raw("    </div>\n");
         html.raw("  </div>\n");
         html.raw("</header>\n");
         html.raw("<div class='drawer-backdrop' id='drawerBackdrop'></div>\n");
     }
 
-    private void appendSidebar(HtmlBuilder html) {
+    private static void appendSidebar(HtmlBuilder html, List<GuideSection> sections) {
         html.raw("<aside class='sidebar' id='sidebar' aria-label='Spis treści'>\n");
         html.raw("  <div class='sidebar-head'>\n");
         html.raw("    <strong>Spis treści</strong>\n");
@@ -93,18 +108,27 @@ public final class HtmlDocumentAssembler {
         html.raw("  </div>\n");
         html.raw("  <ul class='toc-list' id='tocList'>\n");
         boolean first = true;
-        for (GuideSection sec : registry.sections()) {
+        for (GuideSection sec : sections) {
             String activeClass = first ? " active" : "";
             first = false;
-            html.raw("    <li><a class='toc-link").raw(activeClass).raw("' href='#").escaped(sec.id())
-                .raw("' data-sec='").escaped(sec.id()).raw("'><span>").escaped(sec.navLabel())
-                .raw("</span><span class='toc-pct' data-sec-pct='").escaped(sec.id()).raw("'>0%</span></a></li>\n");
+            html.raw("    <li><a class='toc-link")
+                    .raw(activeClass)
+                    .raw("' href='#")
+                    .escaped(sec.id())
+                    .raw("' data-sec='")
+                    .escaped(sec.id())
+                    .raw("'><span>")
+                    .escaped(sec.navLabel())
+                    .raw("</span><span class='toc-pct' data-sec-pct='")
+                    .escaped(sec.id())
+                    .raw("'>0%</span></a></li>\n");
         }
         html.raw("    <li><a class='toc-link' href='#sec-checklist' data-sec='sec-checklist'><span>✓ Checklista zbiorcza</span><span class='toc-pct' id='sidebarTotalPct'>0%</span></a></li>\n");
         html.raw("  </ul>\n");
         html.raw("  <div class='callout' style='margin-top:1rem;font-size:0.82rem;'>\n");
         html.raw("    <span class='callout-title'>Wskazówka rekrutacyjna</span>\n");
-        html.raw("    Ta rola stawia na <strong>Core Java „under the hood”</strong> bez ciężkich frameworków (Springa). Podczas nauki analizuj alokacje pamięci, złożoność i zachowanie wątków.\n");
+        html.raw("    Ta rola stawia na <strong>Core Java „under the hood”</strong> bez ciężkich frameworków (Springa). "
+                + "Podczas nauki analizuj alokacje pamięci, złożoność i zachowanie wątków.\n");
         html.raw("  </div>\n");
         html.raw("</aside>\n");
     }
@@ -117,7 +141,8 @@ public final class HtmlDocumentAssembler {
         html.raw("    <span class='pill pill-warn'>100% Remote · US Eastern 6h overlap</span>\n");
         html.raw("  </div>\n");
         html.raw("  <h1>Kompletny przewodnik od podstaw do poziomu Senior Low-Latency</h1>\n");
-        html.raw("  <p class='hero-lead'>Interaktywne kompendium stworzone dokładnie pod wymagania oferty Vistulo (Equities, FX, Options, OMS, Order Routing, mikrosekundy). Każdy moduł prowadzi Cię od intuicji podstawowej aż po głęboką wiedzę inżynierską, przykłady w czystej Javie oraz pytania z rozmów.</p>\n");
+        html.raw("  <p class='hero-lead'>Interaktywne kompendium stworzone dokładnie pod wymagania oferty Vistulo (Equities, FX, Options, OMS, Order Routing, mikrosekundy). "
+                + "Każdy moduł prowadzi Cię od intuicji podstawowej aż po głęboką wiedzę inżynierską, przykłady w czystej Javie oraz pytania z rozmów.</p>\n");
         html.raw("  <div class='stats-grid'>\n");
         html.raw("    <div class='stat-box'><div class='stat-label'>Stawka w ofercie</div><div class='stat-val'>270–300 PLN/h + VAT</div></div>\n");
         html.raw("    <div class='stat-box'><div class='stat-label'>Cel latencji</div><div class='stat-val'>Mikrosekundy (µs)</div></div>\n");
@@ -135,7 +160,8 @@ public final class HtmlDocumentAssembler {
 
         html.raw("<div class='toolbar' role='search'>\n");
         html.raw("  <div class='search-row'>\n");
-        html.raw("    <input class='search-input' id='searchInput' type='search' placeholder='Szukaj tematu, klasy Java lub pojęcia (np. False Sharing, FIX, ZGC, OMS, TreeMap)...' aria-label='Wyszukaj zagadnienie'>\n");
+        html.raw("    <input class='search-input' id='searchInput' type='search' placeholder='Szukaj tematu, klasy Java lub pojęcia (np. False Sharing, FIX, ZGC, OMS, TreeMap)...' "
+                + "aria-label='Wyszukaj zagadnienie'>\n");
         html.raw("    <button class='btn' id='clearSearchBtn' type='button'>Wyczyść</button>\n");
         html.raw("    <button class='btn' id='expandAllQaBtn' type='button'>Rozwiń Q&amp;A</button>\n");
         html.raw("  </div>\n");
@@ -168,7 +194,8 @@ public final class HtmlDocumentAssembler {
         html.raw("</section>\n");
 
         html.raw("<footer class='site-footer'>\n");
-        html.raw("  Wygenerowano i zaserwowano w 100% w czystej Javie (UTF-8, <code>com.sun.net.httpserver.HttpServer</code>, zero zewnętrznych zależności). Powodzenia na rozmowie w Vistulo!\n");
+        html.raw("  Wygenerowano i zaserwowano w 100% w czystej Javie (UTF-8, <code>com.sun.net.httpserver.HttpServer</code>, zero zewnętrznych zależności). "
+                + "Powodzenia na rozmowie w Vistulo!\n");
         html.raw("</footer>\n");
     }
 }

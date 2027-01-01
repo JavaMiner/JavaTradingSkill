@@ -24,6 +24,15 @@ public final class CoreJavaSection implements GuideSection {
         html.sectionHeader("Sekcja 1 · Core Java", "1. Core Java i struktury danych „Under the Hood”",
                 "Dlaczego w systemach tradingowych nie używa się ciężkich frameworków, jak działają kolekcje JCF w pamięci i jak dobierać struktury danych pod mikrosekundy.");
 
+        renderBigO(html);
+        renderJcf(html);
+        renderCode(html);
+        renderLts(html);
+        renderQa(html);
+        html.raw("</section>\n");
+    }
+
+    private static void renderBigO(HtmlBuilder html) {
         html.topicStart("s1-big-o", "beginner senior", "Podstawy → Senior", "1.1 Złożoność obliczeniowa, Big-O i „kłamstwo” amortyzacji");
         html.raw("<div class='callout callout-beginner'><span class='callout-title'>Od podstaw: Intuicja Big-O</span>"
                 + "Złożoność <code>O(1)</code> oznacza stały czas niezależnie od liczby zleceń, <code>O(log n)</code> rośnie bardzo powoli (dla 1 000 000 elementów to zaledwie ~20 kroków!), a <code>O(n)</code> wymaga przejrzenia całej kolekcji. Przy 200 000 wiadomości market data na sekundę pojedyncza operacja <code>O(n)</code> w gorącej pętli natychmiast zatyka system.</div>\n");
@@ -34,7 +43,9 @@ public final class CoreJavaSection implements GuideSection {
         html.raw("  <li><strong>Dlaczego bez ciężkich frameworków?</strong> Spring/Hibernate używają refleksji, dynamicznych proxy (CGLIB/JDK Proxy), skanowania klas i tworzą tysiące obiektów pomocniczych. W serwisach front-office stosuje się <strong>czystą Javę</strong>: ręczne wstrzykiwanie przez konstruktor, proste interfejsy, niemutowalne konfiguracje i pełną kontrolę nad każdym bajtem alokowanym na gorącej ścieżce (<em>hot path</em>).</li>\n");
         html.raw("</ul>\n");
         html.topicEnd();
+    }
 
+    private static void renderJcf(HtmlBuilder html) {
         html.topicStart("s1-jcf", "beginner senior", "Podstawy → Senior", "1.2 Java Collections Framework pod maską + macierz doboru");
         html.raw("<p>Poniższa tabela podsumowuje mechanikę wewnętrzną kluczowych kolekcji JDK oraz ich realne zastosowania w systemach tradingowych:</p>\n");
         html.raw("<div class='table-wrap'><table><thead><tr><th>Struktura</th><th>Implementacja pod maską</th><th>Czas (avg / worst)</th><th>Kiedy używać w tradingu</th></tr></thead><tbody>\n");
@@ -48,7 +59,9 @@ public final class CoreJavaSection implements GuideSection {
         html.raw("<div class='callout callout-senior'><span class='callout-title'>Poziom Senior: Detale HashMap w Javie 8+</span>"
                 + "W <code>HashMap</code> rozmiar tablicy jest zawsze potęgą dwójki, dzięki czemu indeks bucketa oblicza się bitowym AND: <code>(n - 1) &amp; hash</code> zamiast kosztownego dzielenia modulo <code>%</code>. Funkcja mieszająca <code>(h = key.hashCode()) ^ (h &gt;&gt;&gt; 16)</code> miesza górne bity z dolnymi, aby ograniczyć kolizje. Gdy w jednym buckecie zbierze się ≥ <code>TREEIFY_THRESHOLD (8)</code> elementów (i tablica ma ≥ 64 buckety), lista zamienia się w drzewo czerwono-czarne, chroniąc przed atakiem kolizji <code>O(n)</code>.</div>\n");
         html.topicEnd();
+    }
 
+    private static void renderCode(HtmlBuilder html) {
         html.topicStart("s1-code", "senior code", "Kod Java · Senior", "1.3 Unikanie boxingu, ceny stałoprzecinkowe i struktury na prymitywach");
         html.raw("<div class='callout callout-warn'><span class='callout-title'>Złota zasada finansowa w Javie</span>"
                 + "<strong>NIGDY nie używaj <code>double</code> ani <code>float</code> do reprezentacji cen i pieniędzy!</strong> Liczba <code>0.1 + 0.2</code> w IEEE-754 daje <code>0.30000000000000004</code>. W systemach księgowych używa się <code>BigDecimal</code>, ale w <em>low-latency matching/pricing</em> ceny przechowuje się jako <code>long</code> w najmniejszych jednostkach (np. <em>ticks</em>, <em>pips × 10</em> lub stała skala <code>10^8</code>), co daje 100% dokładność i szybkość rejestrów CPU bez alokacji!</div>\n");
@@ -120,7 +133,7 @@ public final class CoreJavaSection implements GuideSection {
                 + "    private final int mask;\n\n"
                 + "    public PrimitiveLongMap(int capacityPowerOfTwo) {\n"
                 + "        if (Integer.bitCount(capacityPowerOfTwo) != 1) {\n"
-                + "            throw new IllegalArgumentException(\"Rozmiar musi być potęgą dwójki\");\n"
+                + "            throw new IllegalArgumentException(\"Capacity must be a power of two\");\n"
                 + "        }\n"
                 + "        this.keys = new long[capacityPowerOfTwo];\n"
                 + "        this.values = new long[capacityPowerOfTwo];\n"
@@ -128,7 +141,7 @@ public final class CoreJavaSection implements GuideSection {
                 + "        Arrays.fill(this.keys, EMPTY);\n"
                 + "    }\n\n"
                 + "    public void put(long key, long value) {\n"
-                + "        if (key == EMPTY) throw new IllegalArgumentException(\"Klucz 0 jest zarezerwowany\");\n"
+                + "        if (key == EMPTY) throw new IllegalArgumentException(\"Key 0 is reserved\");\n"
                 + "        int idx = mix(key) & mask;\n"
                 + "        while (true) {\n"
                 + "            long existing = keys[idx];\n"
@@ -155,7 +168,9 @@ public final class CoreJavaSection implements GuideSection {
                 + "    }\n"
                 + "}\n");
         html.topicEnd();
+    }
 
+    private static void renderLts(HtmlBuilder html) {
         html.topicStart("s1-lts", "beginner senior", "Podstawy → Senior · Java 8–25", "1.4 Ewolucja wszystkich wersji Java LTS (8 → 11 → 17 → 21 → 25) w Trading Systems");
         html.raw("<p>Na rozmowie w banku możesz trafić na serwisy działające na różnych wersjach LTS (lub migracje z 11/17 do 21/25). Warto znać kluczowe zmiany pod kątem <strong>latencji, pamięci i współbieżności</strong>:</p>\n");
         html.raw("<div class='table-wrap'><table><thead><tr><th>Wersja</th><th>Kluczowe nowości w JDK</th><th>Znaczenie dla systemów tradingowych</th></tr></thead><tbody>\n");
@@ -166,7 +181,9 @@ public final class CoreJavaSection implements GuideSection {
         html.raw("<tr><td><strong>Java 25 (LTS)</strong></td><td>Domyślny Generational ZGC, <strong>Compact Object Headers</strong> (JEP 519), finalne <strong>FFM API</strong> (<code>MemorySegment</code>), <strong>Scoped Values</strong>, AOT class loading</td><td>Mniejsze nagłówki obiektów (lepsza gęstość L1/L2 cache!), bezpieczny dostęp off-heap bez <code>sun.misc.Unsafe</code> oraz szybsza rozgrzewka JVM.</td></tr>\n");
         html.raw("</tbody></table></div>\n");
         html.topicEnd();
+    }
 
+    private static void renderQa(HtmlBuilder html) {
         html.topicStart("s1-qa", "qa senior", "Pytania rekrutacyjne · Sekcja 1", "1.5 Pytania z rozmów: Core Java i struktury danych");
         html.raw("<div class='qa-group'>\n");
         html.questionAccordion("q1-1", "[Written Screen / Tech] Jak działa HashMap w Javie 8+ i dlaczego zmiana klucza po wstawieniu psuje mapę?",
@@ -182,6 +199,5 @@ public final class CoreJavaSection implements GuideSection {
                 + "<p>W gorącej ścieżce silnika tradingowego (<em>matching, order book, pricing</em>) ceny i ilości koduje się jako <code>long</code> w stałej skali (np. <code>priceTicks</code> lub cena × <code>100_000_000</code>), co daje operacje w pojedynczych cyklach CPU i zero alokacji.</p>");
         html.raw("</div>\n");
         html.topicEnd();
-        html.raw("</section>\n");
     }
 }

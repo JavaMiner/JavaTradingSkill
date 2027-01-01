@@ -20,6 +20,8 @@ import java.util.Objects;
  */
 public final class SafeHttpHandler implements HttpHandler {
 
+    private static final int DRAIN_BUFFER_SIZE = 1024;
+
     private final RouteHandler delegate;
 
     public SafeHttpHandler(RouteHandler delegate) {
@@ -45,10 +47,10 @@ public final class SafeHttpHandler implements HttpHandler {
             }
             HttpResponse response = delegate.handle(exchange);
             sendResponse(exchange, response);
-        } catch (Throwable t) {
+        } catch (Exception t) {
             t.printStackTrace(System.err);
             try {
-                sendResponse(exchange, HttpResponse.text(500, "Internal Server Error: " + t.getMessage()));
+                sendResponse(exchange, HttpResponse.text(500, "Internal Server Error"));
             } catch (IOException ignored) {
                 exchange.close();
             }
@@ -85,7 +87,7 @@ public final class SafeHttpHandler implements HttpHandler {
         if (is == null) {
             return;
         }
-        byte[] buffer = new byte[1024];
+        byte[] buffer = new byte[DRAIN_BUFFER_SIZE];
         try {
             while (is.read(buffer) != -1) {
                 // Drain remaining request bytes for clean HTTP/1.1 keep-alive connections

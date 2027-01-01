@@ -52,6 +52,17 @@ jobs:
           java -Dfile.encoding=UTF-8 -jar dist/trading-interview-guide.jar --help
           java -Dfile.encoding=UTF-8 -jar dist/trading-interview-guide.jar --export dist/vistulo-senior-java-trading-guide.html
           grep -q "<meta charset='UTF-8'>" dist/vistulo-senior-java-trading-guide.html
+          java -Dfile.encoding=UTF-8 -jar dist/trading-interview-guide.jar --port 18080 &
+          SERVER_PID=$!
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:18080/health | grep -q '"status":"UP"'; then
+              break
+            fi
+            sleep 0.5
+          done
+          curl -fsS http://127.0.0.1:18080/health | grep -q '"status":"UP"'
+          kill -TERM "$SERVER_PID"
+          wait "$SERVER_PID" || true
 
       - name: Verify Maven build (JDK 25 LTS)
         if: matrix.java == '25'

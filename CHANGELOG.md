@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2027-01-01
+
+### Added
+- Full compatibility across **all active Java LTS releases: 8, 11, 17, 21, and 25**.
+- New guide section **1.4 Ewolucja wszystkich wersji Java LTS (8 → 11 → 17 → 21 → 25) w Trading Systems** in the interactive curriculum.
+- CI matrix across JDK 8, 11, 17, 21, and 25 with strict `-Xlint:all -Werror`.
+
+### Changed
+- `TradingGuideTestSuite` migrated to pure Java 8+ APIs (`HttpURLConnection`, `Files.readAllBytes`) so unit and HTTP integration tests run on JDK 8 through JDK 25.
+- `pom.xml` now targets `maven.compiler.release=8`; the Release workflow builds and publishes artifacts on JDK 25 LTS.
+
 ## [1.0.0] - 2026-12-13
 
 ### Added
